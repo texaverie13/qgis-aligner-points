@@ -25,10 +25,9 @@ CE QU'IL FAIT
     après l'ancrage) et « _nb » (taille du groupe). Ce sont eux qui pilotent le
     dessin ; on peut les retoucher à la main pour changer l'ordre.
 """
-from qgis.core import (QgsFeature, QgsFeatureSink, QgsField, QgsFields,
+from qgis.core import (QgsFeature, QgsField, QgsFields,
                        QgsGeometryGeneratorSymbolLayer, QgsLineSymbol,
-                       QgsProcessing, QgsProcessingAlgorithm,
-                       QgsProcessingContext, QgsProcessingException,
+                       QgsProcessingAlgorithm, QgsProcessingException,
                        QgsProcessingLayerPostProcessorInterface,
                        QgsProcessingParameterBoolean,
                        QgsProcessingParameterDistance,
@@ -38,8 +37,7 @@ from qgis.core import (QgsFeature, QgsFeatureSink, QgsField, QgsFields,
                        QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterNumber, QgsProperty,
                        QgsRenderContext, QgsSimpleMarkerSymbolLayer,
-                       QgsSpatialIndex, QgsSymbolLayer, QgsUnitTypes,
-                       QgsWkbTypes)
+                       QgsSpatialIndex, QgsSymbolLayer, QgsUnitTypes)
 from qgis.PyQt.QtCore import QCoreApplication
 from qgis.PyQt.QtGui import QColor
 
@@ -58,12 +56,12 @@ def _enum(chemins):
     import qgis.core as qc
     for chemin in chemins:
         objet = qc
-        try:
-            for morceau in chemin.split("."):
-                objet = getattr(objet, morceau)
+        for morceau in chemin.split("."):
+            objet = getattr(objet, morceau, None)
+            if objet is None:
+                break
+        if objet is not None:
             return objet
-        except AttributeError:
-            continue
     raise AttributeError(chemins[0])
 
 
@@ -127,10 +125,8 @@ class _Stylage(QgsProcessingLayerPostProcessorInterface):
             # 1. chaque couche existante du symbole est décalée selon son rang
             for i in range(sym.symbolLayerCount()):
                 sl = sym.symbolLayer(i)
-                try:
+                if hasattr(sl, "setOffsetUnit"):
                     sl.setOffsetUnit(_MM)
-                except AttributeError:
-                    pass
                 sl.setDataDefinedProperty(_prop("Offset"), QgsProperty.fromExpression(expr_off))
             # 2. le trait, dessiné sous les points, depuis l'ancrage
             if self.trait:
@@ -165,8 +161,10 @@ class _Stylage(QgsProcessingLayerPostProcessorInterface):
                     if feedback:
                         feedback.pushInfo("Couche d'origine masquée (décochée, pas supprimée) : "
                                           "la couche « Points alignés » la remplace à l'affichage.")
-            except Exception:                           # noqa: BLE001
-                pass
+            except Exception as erreur:                 # noqa: BLE001
+                if feedback:
+                    feedback.pushInfo("La couche d'origine n'a pas pu être décochée (%s) : "
+                                      "décochez-la à la main." % erreur)
 
 
 class AlignerPoints(QgsProcessingAlgorithm):
@@ -198,8 +196,9 @@ class AlignerPoints(QgsProcessingAlgorithm):
                 "dessin et peuvent être retouchés à la main.<br><br>"
                 "<b>La couche d'origine est décochée</b> à la fin du traitement : la couche produite "
                 "en est une copie, et les deux ensemble dessineraient chaque point deux fois. "
-                "<b>Pour déplacer une rangée</b>, déplacez son premier point (_rang = 1) : l'ancrage "
-                "et le trait le suivent.")
+                "<b>Pour déplacer une rangée</b>, sélectionnez ensemble tous les points du groupe (ils "
+                "sont au même endroit, sous l'ancrage) et déplacez-les d'un bloc : chaque point est "
+                "dessiné à partir de sa propre position.")
 
     def initAlgorithm(self, config=None):                       # noqa: N802
         self.addParameter(QgsProcessingParameterFeatureSource(

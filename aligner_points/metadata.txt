@@ -8,7 +8,7 @@ about=QGIS's Point displacement renderer spreads overlapping points as a ring, c
     This plugin adds a Processing algorithm that does: each group of overlapping points is drawn as a row, horizontal or vertical, starting from an anchor point placed at the exact location, with an optional thin leader line. Spacing is in millimetres on the map, so the row keeps its look at every scale.
     The output layer keeps the style of the source layer (categories included). Geometries are not moved, only the drawing is. Two fields, _rang and _nb, drive the drawing and can be edited by hand to change the order. An optional field sets the order of the points in each row, for example the species name.
     The interface is in French.
-version=1.0.1
+version=1.0.2
 author=Valérie Texier
 email=solution@terrargos.fr
 # Page d'accueil : celle du site (seul lien autorise vers un site par la fiche publique).
@@ -21,5 +21,6 @@ experimental=False
 deprecated=False
 hasProcessingProvider=yes
 tags=point,displacement,overlap,cartography,symbology,labels,species,inventory
-changelog=1.0.1 — The source layer is unchecked at the end, so its points no longer show under the anchor.
+changelog=1.0.2 — Code clean-up for the repository security scan (no silent exception handling).
+    1.0.1 — The source layer is unchecked at the end, so its points no longer show under the anchor.
     1.0.0 — First release.
